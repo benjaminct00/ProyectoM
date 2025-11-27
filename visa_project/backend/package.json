@@ -1,0 +1,14 @@
+{
+  "name": "visa-backend",
+  "version": "1.0.0",
+  "description": "Backend Visa mTLS",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2"
+  }
+}

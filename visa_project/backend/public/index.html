@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Visa mTLS Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --card: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --accent-strong: #0ea5e9;
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --danger: #f97373;
+      --success: #22c55e;
+      --border: #1f2937;
+      --radius-xl: 18px;
+      --radius-lg: 12px;
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.9);
+      --shadow-chip: 0 6px 18px rgba(15, 23, 42, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 45%, #020617 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1200px;
+      margin: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+      border-radius: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow-soft);
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: radial-gradient(circle at top, var(--accent-soft), transparent 55%);
+      color: var(--accent-strong);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.1);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      font-size: 12px;
+      color: #5eead4;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 12px #22c55e;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      padding-bottom: 2px;
+    }
+
+    .tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .tab span.icon {
+      font-size: 13px;
+    }
+
+    .tab.active {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: rgba(56, 189, 248, 0.8);
+      color: var(--accent-strong);
+      box-shadow: var(--shadow-chip);
+    }
+
+    .tab:not(.active):hover {
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .tab-panel {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .card-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      border-radius: var(--radius-xl);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.09), rgba(15, 23, 42, 1));
+      border: 1px solid rgba(30, 64, 175, 0.5);
+      padding: 14px 14px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.05), transparent 60%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--text-soft);
+    }
+
+    .badge-soft {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.6);
+      color: #bfdbfe;
+    }
+
+    .card-body {
+      position: relative;
+      display: grid;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .field-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    label {
+      color: var(--text-soft);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    input, select {
+      border-radius: 10px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.18s ease;
+    }
+
+    input::placeholder {
+      color: #6b7280;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-strong);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .helper {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .actions {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      border-radius: 999px;
+      border: none;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      color: #020617;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 14px 30px rgba(8, 47, 73, 0.7);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 18px 40px rgba(8, 47, 73, 0.9);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 10px 24px rgba(8, 47, 73, 0.7);
+    }
+
+    .btn-primary[disabled] {
+      cursor: wait;
+      opacity: 0.6;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px dashed rgba(148, 163, 184, 0.5);
+      color: var(--text-soft);
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-card {
+      border-radius: 20px;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(30, 64, 175, 0.6);
+      padding: 14px 14px 10px;
+    }
+
+    .side-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kv {
+      font-size: 12px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 4px 12px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .kv-key {
+      color: var(--text-soft);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .kv-value {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+      color: #e5e7eb;
+      word-break: break-all;
+    }
+
+    .badge-env {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      color: #bbf7d0;
+    }
+
+    .log-card {
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      padding: 12px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      height: 100%;
+      min-height: 240px;
+    }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .log-title {
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-small {
+      font-size: 10px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(75, 85, 99, 0.8);
+      color: var(--text-soft);
+    }
+
+    .btn-ghost {
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--text-soft);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .log-output {
+      flex: 1;
+      margin-top: 4px;
+      border-radius: 14px;
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 1), rgba(17, 24, 39, 1));
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      padding: 8px 10px;
+      overflow: auto;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+      color: #d1d5db;
+      max-height: 320px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-line-muted {
+      color: #6b7280;
+    }
+
+    .log-line-error {
+      color: #fca5a5;
+    }
+
+    .log-line-success {
+      color: #bbf7d0;
+    }
+
+    .badge-method {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .badge-post {
+      border-color: rgba(249, 115, 22, 0.8);
+      color: #fed7aa;
+    }
+
+    .badge-url {
+      font-size: 10px;
+      color: #9ca3af;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(55, 65, 81, 0.95);
+      font-size: 12px;
+      color: var(--text-soft);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-chip);
+      z-index: 40;
+    }
+
+    .toast.show {
+      display: inline-flex;
+    }
+
+    .toast-success {
+      border-color: rgba(34, 197, 94, 0.7);
+      color: #bbf7d0;
+    }
+
+    .toast-error {
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Panel principal -->
+    <div class="panel">
+      <div class="header">
+        <div class="title-group">
+          <div class="title">
+            <span>Visa mTLS Console</span>
+            <span class="pill">
+              <span>Backend</span>
+              <span>+ Front</span>
+            </span>
+          </div>
+          <div class="subtitle">
+            Prueba tus integraciones de <strong>Payment Account Validation</strong> y <strong>Visa Direct</strong>
+            contra tu backend mTLS en <code>localhost:4000</code>.
+          </div>
+        </div>
+        <div class="status-badge" id="statusBadge">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Backend en espera...</span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="tab-ops">
+          <span class="icon">💳</span>
+          <span>Operaciones</span>
+        </button>
+        <button class="tab" data-tab="tab-config">
+          <span class="icon">⚙️</span>
+          <span>Configuración</span>
+        </button>
+      </div>
+
+      <!-- TAB: Operaciones -->
+      <div class="tab-panel active" id="tab-ops">
+        <div class="card-row">
+          <!-- PAV -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span>Payment Account Validation</span>
+              </div>
+              <span class="card-pill">PAV • sandbox</span>
+            </div>
+            <div class="card-body">
+              <div class="field">
+                <label for="pav-pan">Número de tarjeta (PAN)</label>
+                <input id="pav-pan" type="text" placeholder="Ej: 4111111111111111" />
+                <div class="helper">Usa un PAN de prueba de Visa Developer.</div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="pav-exp-month">Mes expiración</label>
+                  <input id="pav-exp-month" type="text" placeholder="MM (ej: 12)" />
+                </div>
+                <div class="field">
+                  <label for="pav-exp-year">Año expiración</label>
+                  <input id="pav-exp-year" type="text" placeholder="YYYY (ej: 2030)" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="pav-cvv">CVV2</label>
+                  <input id="pav-cvv" type="text" placeholder="Ej: 123" />
+                </div>
+                <div class="field">
+                  <label>&nbsp;</label>
+                  <div class="chip-row">
+                    <span class="chip">Validación básica de tarjeta</span>
+                  </div>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn-primary" id="btnPav">
+                  <span>Validar tarjeta (PAV)</span>
+                </button>
+                <span class="helper">Envía los datos al endpoint <code>/visa/pav</code>.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visa Direct -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span>Visa Direct</span>
+              </div>
+              <span class="badge-soft">Push Funds (OCT)</span>
+            </div>
+            <div class="card-body">
+              <div class="field-row">
+                <div class="field">
+                  <label for="vd-sender-pan">PAN remitente</label>
+                  <input id="vd-sender-pan" type="text" placeholder="Sender PAN" />
+                </div>
+                <div class="field">
+                  <label for="vd-recipient-pan">PAN destinatario</label>
+                  <input id="vd-recipient-pan" type="text" placeholder="Recipient PAN" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="vd-amount">Monto</label>
+                  <input id="vd-amount" type="number" step="0.01" placeholder="Ej: 10.00" />
+                </div>
+                <div class="field">
+                  <label for="vd-currency">Moneda</label>
+                  <select id="vd-currency">
+                    <option value="USD">USD</option>
+                    <option value="MXN">MXN</option>
+                    <option value="EUR">EUR</option>
+                  </select>
+                </div>
+              </div>
+              <div class="chip-row">
+                <span class="chip">Prueba OCT en sandbox</span>
+                <span class="chip">Endpoint <code>/visa/direct</code></span>
+              </div>
+              <div class="actions">
+                <button class="btn-primary" id="btnVisaDirect">
+                  <span>Enviar fondos (Visa Direct)</span>
+                </button>
+                <span class="helper">Simula un push de fondos usando tu backend.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: Configuración -->
+      <div class="tab-panel" id="tab-config">
+        <div class="card-row">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span>Backend mTLS</span>
+              </div>
+              <span class="card-pill">Lectura manual</span>
+            </div>
+            <div class="card-body">
+              <div class="field">
+                <label>Base URL backend</label>
+                <input type="text" value="http://localhost:4000" readonly />
+                <div class="helper">Si cambias el puerto o dominio, actualiza este valor en el código JS si lo necesitas.</div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Rutas en backend</label>
+                  <div class="chip-row">
+                    <span class="chip">POST /visa/pav</span>
+                    <span class="chip">POST /visa/direct</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Archivos de certificados</label>
+                  <div class="chip-row">
+                    <span class="chip">backend/certs/key.pem</span>
+                    <span class="chip">backend/certs/cert.pem</span>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label>.env (backend)</label>
+                <div class="helper">
+                  Asegúrate que configuraste <code>VISA_USER</code>, <code>VISA_PASSWORD</code> y los paths de los certificados tal como ya lo hiciste.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span>Tips de sandbox</span>
+              </div>
+              <span class="badge-soft">Visa Developer</span>
+            </div>
+            <div class="card-body">
+              <ul class="helper" style="margin: 0; padding-left: 16px; line-height: 1.45;">
+                <li>Usa siempre PANs de prueba proporcionados por Visa Developer.</li>
+                <li>Verifica que tu proyecto esté configurado con <strong>Two-Way SSL (mTLS)</strong>.</li>
+                <li>Revisa los logs de tu backend si recibes errores de certificado o 403.</li>
+                <li>Puedes adaptar esta consola para pegarla en cualquier demo o presentación.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel lateral: Config + Logs -->
+    <div class="side-panel">
+      <div class="side-card">
+        <div class="side-title">
+          <span>Resumen de entorno</span>
+          <span class="badge-env">Sandbox local</span>
+        </div>
+        <div class="kv">
+          <div class="kv-key">Estado backend</div>
+          <div class="kv-value" id="env-backend-status">Desconocido</div>
+        </div>
+        <div class="kv">
+          <div class="kv-key">URL backend</div>
+          <div class="kv-value" id="env-backend-url">http://localhost:4000</div>
+        </div>
+        <div class="kv">
+          <div class="kv-key">Endpoints</div>
+          <div class="kv-value">/visa/pav • /visa/direct</div>
+        </div>
+        <div class="kv">
+          <div class="kv-key">mTLS</div>
+          <div class="kv-value">Certs configurados en backend (.env + /certs)</div>
+        </div>
+      </div>
+
+      <div class="log-card">
+        <div class="log-header">
+          <div class="log-title">
+            <span>Respuesta del backend</span>
+            <span class="pill-small" id="logMeta">Aún no hay llamadas</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn-ghost" id="btnCopyLog">
+              <span>📋</span>
+              <span>Copiar</span>
+            </button>
+            <button class="btn-ghost" id="btnClearLog">
+              <span>🧹</span>
+              <span>Limpiar</span>
+            </button>
+          </div>
+        </div>
+        <div class="log-output" id="logOutput">
+          <span class="log-line-muted">Aquí aparecerán las respuestas de Visa (o los errores del backend).</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span class="toast-dot"></span>
+    <span id="toastText">Mensaje</span>
+  </div>
+
+  <script>
+    (function () {
+      const backendBaseUrl = "http://localhost:4000";
+
+      const tabs = document.querySelectorAll(".tab");
+      const panels = document.querySelectorAll(".tab-panel");
+      const statusBadge = document.getElementById("statusBadge");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const envBackendStatus = document.getElementById("env-backend-status");
+      const envBackendUrl = document.getElementById("env-backend-url");
+
+      const btnPav = document.getElementById("btnPav");
+      const btnVisaDirect = document.getElementById("btnVisaDirect");
+
+      const logOutput = document.getElementById("logOutput");
+      const logMeta = document.getElementById("logMeta");
+      const btnCopyLog = document.getElementById("btnCopyLog");
+      const btnClearLog = document.getElementById("btnClearLog");
+
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+
+      envBackendUrl.textContent = backendBaseUrl;
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.getAttribute("data-tab");
+          tabs.forEach((t) => t.classList.remove("active"));
+          panels.forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          document.getElementById(target).classList.add("active");
+        });
+      });
+
+      function showToast(message, type = "default") {
+        toast.classList.remove("toast-success", "toast-error");
+        if (type === "success") {
+          toast.classList.add("toast-success");
+        } else if (type === "error") {
+          toast.classList.add("toast-error");
+        }
+        toastText.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2800);
+      }
+
+      function appendLog({ meta, method, url, body, response, error }) {
+        const lines = [];
+
+        const time = new Date().toLocaleTimeString();
+        const header = `[${time}] ${meta || "Llamada"}`
+        lines.push(header);
+
+        if (url) {
+          lines.push(`  URL: ${url}`);
+        }
+        if (method) {
+          lines.push(`  Método: ${method}`);
+        }
+        if (body) {
+          try {
+            lines.push("  Request:");
+            lines.push("    " + JSON.stringify(body, null, 4).replace(/\n/g, "\n    "));
+          } catch (e) { }
+        }
+
+        if (error) {
+          lines.push("  Error:");
+          lines.push("    " + error.toString().replace(/\n/g, "\n    "));
+        } else if (response !== undefined) {
+          try {
+            const formatted = JSON.stringify(response, null, 2);
+            lines.push("  Response:");
+            lines.push("    " + formatted.replace(/\n/g, "\n    "));
+          } catch (e) {
+            lines.push("  Response (texto): " + String(response));
+          }
+        }
+
+        const newLog = lines.join("\n");
+
+        if (logOutput.textContent.trim().startsWith("Aquí aparecerán")) {
+          logOutput.textContent = newLog + "\n";
+        } else {
+          logOutput.textContent = newLog + "\n\n" + logOutput.textContent;
+        }
+
+        logMeta.textContent = meta || "Última llamada";
+      }
+
+      async function testBackendHealth() {
+        try {
+          const res = await fetch(backendBaseUrl + "/", { method: "GET" });
+          if (!res.ok) throw new Error("Código HTTP: " + res.status);
+          const data = await res.json().catch(() => null);
+          statusText.textContent = "Backend disponible";
+          envBackendStatus.textContent = "Conectado ✅";
+          statusBadge.style.background = "rgba(15, 118, 110, 0.1)";
+          statusDot.style.background = "#22c55e";
+          statusDot.style.boxShadow = "0 0 12px #22c55e";
+          if (data && data.message) {
+            appendLog({
+              meta: "Ping inicial a backend",
+              method: "GET",
+              url: backendBaseUrl + "/",
+              response: data
+            });
+          }
+        } catch (err) {
+          statusText.textContent = "Backend no responde";
+          envBackendStatus.textContent = "Error de conexión ❌";
+          statusBadge.style.background = "rgba(153, 27, 27, 0.18)";
+          statusDot.style.background = "#f97373";
+          statusDot.style.boxShadow = "0 0 12px #f97373";
+          appendLog({
+            meta: "Error al verificar backend",
+            method: "GET",
+            url: backendBaseUrl + "/",
+            error: err
+          });
+        }
+      }
+
+      async function callBackend({ path, body, meta }) {
+        const url = backendBaseUrl + path;
+        const method = "POST";
+
+        appendLog({
+          meta: meta + " (enviando...)",
+          method,
+          url,
+          body
+        });
+
+        try {
+          const res = await fetch(url, {
+            method,
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body || {})
+          });
+
+          const text = await res.text();
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch {
+            json = { raw: text };
+          }
+
+          if (!res.ok) {
+            appendLog({
+              meta: meta + " (error HTTP " + res.status + ")",
+              method,
+              url,
+              body,
+              error: JSON.stringify(json, null, 2)
+            });
+            showToast("Error desde el backend (" + res.status + ")", "error");
+            return { ok: false, status: res.status, data: json };
+          }
+
+          appendLog({
+            meta: meta + " (OK)",
+            method,
+            url,
+            body,
+            response: json
+          });
+          showToast("Operación exitosa ✅", "success");
+          return { ok: true, status: res.status, data: json };
+        } catch (err) {
+          appendLog({
+            meta: meta + " (falló la llamada)",
+            method,
+            url,
+            body,
+            error: err
+          });
+          showToast("No se pudo conectar con el backend", "error");
+          return { ok: false, status: 0, data: null };
+        }
+      }
+
+      function getPavFormData() {
+        const pan = document.getElementById("pav-pan").value.trim();
+        const mm = document.getElementById("pav-exp-month").value.trim();
+        const yyyy = document.getElementById("pav-exp-year").value.trim();
+        const cvv = document.getElementById("pav-cvv").value.trim();
+
+        if (!pan || !mm || !yyyy || !cvv) {
+          showToast("Completa todos los campos de PAV.", "error");
+          return null;
+        }
+
+        return {
+          primaryAccountNumber: pan,
+          cardExpiryMonth: mm,
+          cardExpiryYear: yyyy,
+          cvv2: cvv
+        };
+      }
+
+      function getVisaDirectFormData() {
+        const senderPan = document.getElementById("vd-sender-pan").value.trim();
+        const recipientPan = document.getElementById("vd-recipient-pan").value.trim();
+        const amount = document.getElementById("vd-amount").value.trim();
+        const currency = document.getElementById("vd-currency").value;
+
+        if (!senderPan || !recipientPan || !amount || !currency) {
+          showToast("Completa todos los campos de Visa Direct.", "error");
+          return null;
+        }
+
+        return {
+          senderAccountNumber: senderPan,
+          recipientAccountNumber: recipientPan,
+          amount,
+          transactionCurrencyCode: currency
+        };
+      }
+
+      btnPav.addEventListener("click", async () => {
+        const data = getPavFormData();
+        if (!data) return;
+
+        btnPav.disabled = true;
+        btnPav.textContent = "Enviando...";
+        try {
+          await callBackend({
+            path: "/visa/pav",
+            body: data,
+            meta: "Payment Account Validation"
+          });
+        } finally {
+          btnPav.disabled = false;
+          btnPav.textContent = "Validar tarjeta (PAV)";
+        }
+      });
+
+      btnVisaDirect.addEventListener("click", async () => {
+        const data = getVisaDirectFormData();
+        if (!data) return;
+
+        btnVisaDirect.disabled = true;
+        btnVisaDirect.textContent = "Enviando...";
+        try {
+          await callBackend({
+            path: "/visa/direct",
+            body: data,
+            meta: "Visa Direct Push Funds"
+          });
+        } finally {
+          btnVisaDirect.disabled = false;
+          btnVisaDirect.textContent = "Enviar fondos (Visa Direct)";
+        }
+      });
+
+      btnCopyLog.addEventListener("click", async () => {
+        const text = logOutput.textContent || "";
+        if (!text.trim()) {
+          showToast("No hay nada que copiar.", "error");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Log copiado al portapapeles.", "success");
+        } catch {
+          showToast("No se pudo copiar el log.", "error");
+        }
+      });
+
+      btnClearLog.addEventListener("click", () => {
+        logOutput.textContent = "Log limpiado. Realiza una nueva operación para ver datos aquí.";
+        logMeta.textContent = "Log limpio";
+      });
+
+      testBackendHealth();
+    })();
+  </script>
+</body>
+</html>
